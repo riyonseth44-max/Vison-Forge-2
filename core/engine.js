@@ -6,6 +6,7 @@
  */
 
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EventBus } from './event-bus.js';
 import { StateManager } from './state.js';
 // TODO: CSS3DManager will be initialized when needed by apps
@@ -52,6 +53,18 @@ export class Engine {
 
     /**
      * @private
+     * @type {OrbitControls|null}
+     */
+    #controls;
+
+    /**
+     * @private
+     * @type {THREE.Mesh|null}
+     */
+    #cube;
+
+    /**
+     * @private
      * @type {boolean}
      */
     #isRunning;
@@ -71,6 +84,8 @@ export class Engine {
         this.#isRunning = false;
         this.#animationFrameId = null;
         this.#css3dManager = null; // TODO: Initialize when CSS3D is needed
+        this.#controls = null;
+        this.#cube = null;
     }
 
     /**
@@ -95,6 +110,15 @@ export class Engine {
 
         // Setup lighting
         this.#setupLighting();
+
+        // Add scene helpers (grid, axes)
+        this.#addSceneHelpers();
+
+        // Add demo cube
+        this.#addDemoCube();
+
+        // Setup OrbitControls for desktop navigation
+        this.#setupOrbitControls();
 
         // Handle window resize
         this.#setupResizeHandler();
@@ -191,6 +215,55 @@ export class Engine {
     }
 
     /**
+     * Add scene helpers: GridHelper and AxesHelper.
+     * 
+     * @private
+     * @returns {void}
+     */
+    #addSceneHelpers() {
+        // Grid helper for spatial reference
+        const gridHelper = new THREE.GridHelper(20, 20, 0x444444, 0x222222);
+        this.#scene.add(gridHelper);
+
+        // Axes helper showing XYZ axes (red=X, green=Y, blue=Z)
+        const axesHelper = new THREE.AxesHelper(5);
+        this.#scene.add(axesHelper);
+    }
+
+    /**
+     * Add a demo cube in front of the camera with rotation animation.
+     * 
+     * @private
+     * @returns {void}
+     */
+    #addDemoCube() {
+        const geometry = new THREE.BoxGeometry(1, 1, 1);
+        const material = new THREE.MeshStandardMaterial({
+            color: 0x00ff88,
+            roughness: 0.3,
+            metalness: 0.7
+        });
+        this.#cube = new THREE.Mesh(geometry, material);
+        this.#cube.position.z = 0;
+        this.#scene.add(this.#cube);
+    }
+
+    /**
+     * Setup OrbitControls for mouse navigation on desktop.
+     * 
+     * @private
+     * @returns {void}
+     */
+    #setupOrbitControls() {
+        this.#controls = new OrbitControls(this.#camera, this.#renderer.domElement);
+        this.#controls.enableDamping = true;
+        this.#controls.dampingFactor = 0.05;
+        this.#controls.screenSpacePanning = false;
+        this.#controls.minDistance = 2;
+        this.#controls.maxDistance = 20;
+    }
+
+    /**
      * Handle window resize event.
      * 
      * @private
@@ -246,8 +319,17 @@ export class Engine {
      * @returns {void}
      */
     #render() {
-        // TODO: Update any animated objects
-        // TODO: Update input systems
+        // Update cube rotation animation
+        if (this.#cube) {
+            this.#cube.rotation.x += 0.01;
+            this.#cube.rotation.y += 0.01;
+        }
+
+        // Update orbit controls
+        if (this.#controls) {
+            this.#controls.update();
+        }
+
         this.#renderer.render(this.#scene, this.#camera);
     }
 
@@ -322,6 +404,12 @@ export class Engine {
         // Cancel pending events
         this.#eventBus.clear();
 
+        // Dispose controls
+        if (this.#controls) {
+            this.#controls.dispose();
+            this.#controls = null;
+        }
+
         // Remove renderer from DOM
         const container = document.getElementById('xr-container');
         if (container && this.#renderer.domElement) {
@@ -331,7 +419,18 @@ export class Engine {
         // Dispose renderer
         this.#renderer.dispose();
 
-        // TODO: Dispose of all scene objects
+        // Dispose scene objects
+        if (this.#cube) {
+            this.#cube.geometry.dispose();
+            if (Array.isArray(this.#cube.material)) {
+                this.#cube.material.forEach(m => m.dispose());
+            } else {
+                this.#cube.material.dispose();
+            }
+            this.#scene.remove(this.#cube);
+            this.#cube = null;
+        }
+
         // TODO: Cleanup CSS3D manager
         // TODO: Save state before disposal
 
