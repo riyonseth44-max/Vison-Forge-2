@@ -2,7 +2,7 @@
  * InteractionManager - High-level interaction coordinator.
  * @module core/interaction-manager
  */
-import EventBus from './event-bus.js';
+import { EventBus } from './event-bus.js';
 
 /**
  * Manages high-level interaction events from gestures and raycasting.
@@ -11,8 +11,9 @@ import EventBus from './event-bus.js';
 export default class InteractionManager {
     /**
      * Create an InteractionManager instance.
+     * @param {EventBus} eventBus - The global event bus.
      */
-    constructor() {
+    constructor(eventBus) {
         /** @private @type {string|null} */
         this.currentState = null;
 
@@ -25,6 +26,9 @@ export default class InteractionManager {
         /** @private @type {THREE.Object3D|null} */
         this.selectedObject = null;
 
+        /** @private @type {EventBus} */
+        this.eventBus = eventBus;
+
         this.bindEvents();
     }
 
@@ -34,24 +38,24 @@ export default class InteractionManager {
      */
     bindEvents() {
         // Gesture events
-        EventBus.on('INPUT_LEFT_PINCH_START', () => this.handlePinchStart('left'));
-        EventBus.on('INPUT_RIGHT_PINCH_START', () => this.handlePinchStart('right'));
-        EventBus.on('INPUT_LEFT_PINCH_END', () => this.handlePinchEnd('left'));
-        EventBus.on('INPUT_RIGHT_PINCH_END', () => this.handlePinchEnd('right'));
+        this.eventBus.on('INPUT_LEFT_PINCH_START', () => this.handlePinchStart('left'));
+        this.eventBus.on('INPUT_RIGHT_PINCH_START', () => this.handlePinchStart('right'));
+        this.eventBus.on('INPUT_LEFT_PINCH_END', () => this.handlePinchEnd('left'));
+        this.eventBus.on('INPUT_RIGHT_PINCH_END', () => this.handlePinchEnd('right'));
 
-        EventBus.on('INPUT_LEFT_GRAB_START', () => this.handleGrabStart('left'));
-        EventBus.on('INPUT_RIGHT_GRAB_START', () => this.handleGrabStart('right'));
-        EventBus.on('INPUT_LEFT_GRAB_END', () => this.handleGrabEnd('left'));
-        EventBus.on('INPUT_RIGHT_GRAB_END', () => this.handleGrabEnd('right'));
+        this.eventBus.on('INPUT_LEFT_GRAB_START', () => this.handleGrabStart('left'));
+        this.eventBus.on('INPUT_RIGHT_GRAB_START', () => this.handleGrabStart('right'));
+        this.eventBus.on('INPUT_LEFT_GRAB_END', () => this.handleGrabEnd('left'));
+        this.eventBus.on('INPUT_RIGHT_GRAB_END', () => this.handleGrabEnd('right'));
 
         // Raycast events
-        EventBus.on('INPUT_HOVER_START', (data) => this.handleHoverStart(data));
-        EventBus.on('INPUT_HOVER_END', (data) => this.handleHoverEnd(data));
-        EventBus.on('INPUT_SELECT_START', (data) => this.handleSelectStart(data));
-        EventBus.on('INPUT_SELECT_END', (data) => this.handleSelectEnd(data));
+        this.eventBus.on('INPUT_HOVER_START', (data) => this.handleHoverStart(data));
+        this.eventBus.on('INPUT_HOVER_END', (data) => this.handleHoverEnd(data));
+        this.eventBus.on('INPUT_SELECT_START', (data) => this.handleSelectStart(data));
+        this.eventBus.on('INPUT_SELECT_END', (data) => this.handleSelectEnd(data));
 
         // Update current gesture state
-        EventBus.on('GESTURE_UPDATE', (data) => {
+        this.eventBus.on('GESTURE_UPDATE', (data) => {
             this.currentGesture = data;
         });
     }
@@ -65,7 +69,7 @@ export default class InteractionManager {
         if (this.hoveredObject && !this.selectedObject) {
             this.selectedObject = this.hoveredObject;
             this.currentState = 'pinching';
-            EventBus.emit('INTERACTION_OBJECT_SELECTED', {
+            this.eventBus.emit('INTERACTION_OBJECT_SELECTED', {
                 object: this.selectedObject,
                 hand: hand,
                 type: 'pinch'
@@ -83,7 +87,7 @@ export default class InteractionManager {
             const object = this.selectedObject;
             this.selectedObject = null;
             this.currentState = null;
-            EventBus.emit('INTERACTION_OBJECT_RELEASED', {
+            this.eventBus.emit('INTERACTION_OBJECT_RELEASED', {
                 object: object,
                 hand: hand,
                 type: 'pinch'
@@ -100,7 +104,7 @@ export default class InteractionManager {
         if (this.hoveredObject && !this.selectedObject) {
             this.selectedObject = this.hoveredObject;
             this.currentState = 'grabbing';
-            EventBus.emit('INTERACTION_OBJECT_SELECTED', {
+            this.eventBus.emit('INTERACTION_OBJECT_SELECTED', {
                 object: this.selectedObject,
                 hand: hand,
                 type: 'grab'
@@ -118,7 +122,7 @@ export default class InteractionManager {
             const object = this.selectedObject;
             this.selectedObject = null;
             this.currentState = null;
-            EventBus.emit('INTERACTION_OBJECT_RELEASED', {
+            this.eventBus.emit('INTERACTION_OBJECT_RELEASED', {
                 object: object,
                 hand: hand,
                 type: 'grab'
@@ -133,7 +137,7 @@ export default class InteractionManager {
      */
     handleHoverStart(data) {
         this.hoveredObject = data.object;
-        EventBus.emit('INPUT_TARGET_CHANGED', {
+        this.eventBus.emit('INPUT_TARGET_CHANGED', {
             object: this.hoveredObject,
             action: 'hover_start'
         });
@@ -146,7 +150,7 @@ export default class InteractionManager {
      */
     handleHoverEnd(data) {
         if (this.hoveredObject === data.object) {
-            EventBus.emit('INPUT_TARGET_CHANGED', {
+            this.eventBus.emit('INPUT_TARGET_CHANGED', {
                 object: this.hoveredObject,
                 action: 'hover_end'
             });
@@ -163,7 +167,7 @@ export default class InteractionManager {
         if (!this.selectedObject) {
             this.selectedObject = data.object;
             this.currentState = 'selected';
-            EventBus.emit('INTERACTION_OBJECT_SELECTED', {
+            this.eventBus.emit('INTERACTION_OBJECT_SELECTED', {
                 object: this.selectedObject,
                 hand: 'mouse',
                 type: 'click'
@@ -181,7 +185,7 @@ export default class InteractionManager {
             const object = this.selectedObject;
             this.selectedObject = null;
             this.currentState = null;
-            EventBus.emit('INTERACTION_OBJECT_RELEASED', {
+            this.eventBus.emit('INTERACTION_OBJECT_RELEASED', {
                 object: object,
                 hand: 'mouse',
                 type: 'click'
@@ -206,19 +210,19 @@ export default class InteractionManager {
      * Cleanup resources and listeners.
      */
     dispose() {
-        EventBus.off('INPUT_LEFT_PINCH_START');
-        EventBus.off('INPUT_RIGHT_PINCH_START');
-        EventBus.off('INPUT_LEFT_PINCH_END');
-        EventBus.off('INPUT_RIGHT_PINCH_END');
-        EventBus.off('INPUT_LEFT_GRAB_START');
-        EventBus.off('INPUT_RIGHT_GRAB_START');
-        EventBus.off('INPUT_LEFT_GRAB_END');
-        EventBus.off('INPUT_RIGHT_GRAB_END');
-        EventBus.off('INPUT_HOVER_START');
-        EventBus.off('INPUT_HOVER_END');
-        EventBus.off('INPUT_SELECT_START');
-        EventBus.off('INPUT_SELECT_END');
-        EventBus.off('GESTURE_UPDATE');
+        this.eventBus.off('INPUT_LEFT_PINCH_START');
+        this.eventBus.off('INPUT_RIGHT_PINCH_START');
+        this.eventBus.off('INPUT_LEFT_PINCH_END');
+        this.eventBus.off('INPUT_RIGHT_PINCH_END');
+        this.eventBus.off('INPUT_LEFT_GRAB_START');
+        this.eventBus.off('INPUT_RIGHT_GRAB_START');
+        this.eventBus.off('INPUT_LEFT_GRAB_END');
+        this.eventBus.off('INPUT_RIGHT_GRAB_END');
+        this.eventBus.off('INPUT_HOVER_START');
+        this.eventBus.off('INPUT_HOVER_END');
+        this.eventBus.off('INPUT_SELECT_START');
+        this.eventBus.off('INPUT_SELECT_END');
+        this.eventBus.off('GESTURE_UPDATE');
 
         this.hoveredObject = null;
         this.selectedObject = null;

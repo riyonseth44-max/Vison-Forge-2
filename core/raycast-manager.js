@@ -3,8 +3,8 @@
  * @module core/raycast-manager
  */
 import * as THREE from 'three';
-import EventBus from './event-bus.js';
-import State from './state.js';
+import { EventBus } from './event-bus.js';
+import { StateManager } from './state.js';
 
 /**
  * Manages raycasting operations for interaction detection.
@@ -15,8 +15,9 @@ export default class RaycastManager {
      * Create a RaycastManager instance.
      * @param {THREE.Scene} scene - The scene to raycast against.
      * @param {THREE.Camera} camera - The camera for raycasting.
+     * @param {EventBus} eventBus - The global event bus.
      */
-    constructor(scene, camera) {
+    constructor(scene, camera, eventBus) {
         /** @private @type {THREE.Scene} */
         this.scene = scene;
 
@@ -36,10 +37,10 @@ export default class RaycastManager {
         this.selectedObject = null;
 
         /** @private @type {number} */
-        this.rayLength = State.get('rayLength') || 10;
+        this.rayLength = 10;
 
         /** @private @type {number} */
-        this.interactionLayer = State.get('interactionLayer') || 0;
+        this.interactionLayer = 0;
 
         /** @private @type {THREE.Line|null} */
         this.rayLine = null;
@@ -52,6 +53,9 @@ export default class RaycastManager {
 
         /** @private @type {XRInputSource|null} */
         this.activeHand = null;
+
+        /** @private @type {EventBus} */
+        this.eventBus = eventBus;
 
         this.initDebugVisuals();
         this.bindEvents();
@@ -83,24 +87,24 @@ export default class RaycastManager {
      * @private
      */
     bindEvents() {
-        EventBus.on('XR_SESSION_STARTED', () => {
+        this.eventBus.on('XR_SESSION_STARTED', () => {
             this.isVR = true;
         });
 
-        EventBus.on('XR_SESSION_ENDED', () => {
+        this.eventBus.on('XR_SESSION_ENDED', () => {
             this.isVR = false;
             this.activeHand = null;
         });
 
-        EventBus.on('INPUT_HAND_LEFT_UPDATED', (data) => {
-            if (data.joints.indexFingerTip) {
+        this.eventBus.on('INPUT_HAND_LEFT_UPDATED', (data) => {
+            if (data.joints && data.joints.indexFingerTip) {
                 this.activeHand = data.joints;
                 this.updateHandRay(data.joints);
             }
         });
 
-        EventBus.on('INPUT_HAND_RIGHT_UPDATED', (data) => {
-            if (data.joints.indexFingerTip) {
+        this.eventBus.on('INPUT_HAND_RIGHT_UPDATED', (data) => {
+            if (data.joints && data.joints.indexFingerTip) {
                 this.activeHand = data.joints;
                 this.updateHandRay(data.joints);
             }
@@ -131,7 +135,7 @@ export default class RaycastManager {
      */
     handleMouseDown() {
         if (this.isVR || !this.hoveredObject) return;
-        EventBus.emit('INPUT_SELECT_START', { object: this.hoveredObject });
+        this.eventBus.emit('INPUT_SELECT_START', { object: this.hoveredObject });
     }
 
     /**
@@ -140,7 +144,7 @@ export default class RaycastManager {
      */
     handleMouseUp() {
         if (this.isVR || !this.selectedObject) return;
-        EventBus.emit('INPUT_SELECT_END', { object: this.selectedObject });
+        this.eventBus.emit('INPUT_SELECT_END', { object: this.selectedObject });
     }
 
     /**
@@ -193,10 +197,10 @@ export default class RaycastManager {
     updateHoverState(object, point) {
         if (object !== this.hoveredObject) {
             if (this.hoveredObject) {
-                EventBus.emit('INPUT_HOVER_END', { object: this.hoveredObject });
+                this.eventBus.emit('INPUT_HOVER_END', { object: this.hoveredObject });
             }
             if (object) {
-                EventBus.emit('INPUT_HOVER_START', { object });
+                this.eventBus.emit('INPUT_HOVER_START', { object });
             }
             this.hoveredObject = object;
         }
@@ -208,7 +212,7 @@ export default class RaycastManager {
             this.hitSphere.visible = false;
         }
 
-        EventBus.emit('RAYCAST_UPDATE', {
+        this.eventBus.emit('RAYCAST_UPDATE', {
             hoveredObject: this.hoveredObject,
             selectedObject: this.selectedObject,
             hitPoint: point
@@ -245,7 +249,7 @@ export default class RaycastManager {
      */
     setSelectedObject(object) {
         this.selectedObject = object;
-        EventBus.emit('INTERACTION_OBJECT_SELECTED', { object });
+        this.eventBus.emit('INTERACTION_OBJECT_SELECTED', { object });
     }
 
     /**
@@ -253,7 +257,7 @@ export default class RaycastManager {
      */
     clearSelection() {
         if (this.selectedObject) {
-            EventBus.emit('INTERACTION_OBJECT_RELEASED', { object: this.selectedObject });
+            this.eventBus.emit('INTERACTION_OBJECT_RELEASED', { object: this.selectedObject });
             this.selectedObject = null;
         }
     }

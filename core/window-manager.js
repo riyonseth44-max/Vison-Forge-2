@@ -50,9 +50,9 @@ export class WindowManager {
    * @private
    */
   _setupEventListeners() {
-    this.eventBus.subscribe('INPUT_SELECT_START', (data) => this._handleSelectStart(data));
-    this.eventBus.subscribe('INPUT_SELECT_END', () => this._handleSelectEnd());
-    this.eventBus.subscribe('INTERACTION_OBJECT_SELECTED', (data) => this._handleObjectSelected(data));
+    this.eventBus.on('INPUT_SELECT_START', (data) => this._handleSelectStart(data));
+    this.eventBus.on('INPUT_SELECT_END', () => this._handleSelectEnd());
+    this.eventBus.on('INTERACTION_OBJECT_SELECTED', (data) => this._handleObjectSelected(data));
   }
 
   /**
@@ -69,7 +69,7 @@ export class WindowManager {
     this.scene.add(window.group);
     window.setState(WindowState.VISIBLE);
     
-    this.eventBus.publish('WINDOW_CREATED', { window });
+    this.eventBus.emit('WINDOW_CREATED', { window });
     return window;
   }
 
@@ -92,7 +92,7 @@ export class WindowManager {
     this.scene.remove(window.group);
     this.windows.delete(windowId);
 
-    this.eventBus.publish('WINDOW_DESTROYED', { windowId });
+    this.eventBus.emit('WINDOW_DESTROYED', { windowId });
   }
 
   /**
@@ -111,7 +111,7 @@ export class WindowManager {
     window.setState(WindowState.FOCUSED);
     this.bringToFront(window);
 
-    this.eventBus.publish('WINDOW_FOCUSED', { window });
+    this.eventBus.emit('WINDOW_FOCUSED', { window });
   }
 
   /**
@@ -124,7 +124,7 @@ export class WindowManager {
     const prev = this.focusedWindow;
     this.focusedWindow = null;
     
-    this.eventBus.publish('WINDOW_BLURRED', { window: prev });
+    this.eventBus.emit('WINDOW_BLURRED', { window: prev });
   }
 
   /**
@@ -164,7 +164,7 @@ export class WindowManager {
     const window = this.windows.get(windowId);
     if (!window) return;
     window.setLocked(true);
-    this.eventBus.publish('WINDOW_LOCKED', { window });
+    this.eventBus.emit('WINDOW_LOCKED', { window });
   }
 
   /**
@@ -175,7 +175,7 @@ export class WindowManager {
     const window = this.windows.get(windowId);
     if (!window) return;
     window.setLocked(false);
-    this.eventBus.publish('WINDOW_UNLOCKED', { window });
+    this.eventBus.emit('WINDOW_UNLOCKED', { window });
   }
 
   /**
@@ -190,7 +190,7 @@ export class WindowManager {
       this.draggingWindow = window;
       this.dragOffset.copy(data.point).sub(window.group.position);
       window.setState(WindowState.DRAGGING);
-      this.eventBus.publish('WINDOW_DRAG_START', { window });
+      this.eventBus.emit('WINDOW_DRAG_START', { window });
     }
   }
 
@@ -201,12 +201,12 @@ export class WindowManager {
   _handleSelectEnd() {
     if (this.draggingWindow) {
       this.draggingWindow.setState(WindowState.FOCUSED);
-      this.eventBus.publish('WINDOW_DRAG_END', { window: this.draggingWindow });
+      this.eventBus.emit('WINDOW_DRAG_END', { window: this.draggingWindow });
       this.draggingWindow = null;
     }
     if (this.resizingWindow) {
       this.resizingWindow.setState(WindowState.FOCUSED);
-      this.eventBus.publish('WINDOW_RESIZE_END', { window: this.resizingWindow });
+      this.eventBus.emit('WINDOW_RESIZE_END', { window: this.resizingWindow });
       this.resizingWindow = null;
     }
   }

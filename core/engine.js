@@ -336,14 +336,14 @@ export class Engine {
         // Initialize hand tracker with EventBus
         this.#handTracker = new HandTracker(this.#eventBus);
 
-        // Initialize gesture recognizer (no dependencies)
-        this.#gestureRecognizer = new GestureRecognizer();
+        // Initialize gesture recognizer with EventBus
+        this.#gestureRecognizer = new GestureRecognizer(this.#eventBus);
 
-        // Initialize raycast manager with scene and camera
-        this.#raycastManager = new RaycastManager(this.#scene, this.#camera);
+        // Initialize raycast manager with scene, camera and EventBus
+        this.#raycastManager = new RaycastManager(this.#scene, this.#camera, this.#eventBus);
 
-        // Initialize interaction manager (no dependencies)
-        this.#interactionManager = new InteractionManager();
+        // Initialize interaction manager with EventBus
+        this.#interactionManager = new InteractionManager(this.#eventBus);
     }
 
     /**
