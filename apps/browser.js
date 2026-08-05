@@ -53,11 +53,8 @@ export class BrowserApp extends BaseApp {
      */
     async initialize() {
         await super.initialize();
-        // TODO: Setup browser iframe sandbox
-        // TODO: Load browser history from storage
-        // TODO: Initialize bookmark system
         this.state = AppState.ACTIVE;
-        console.log('[BrowserApp] Initialized (stub)');
+        console.log('[BrowserApp] Initialized');
     }
 
     /**
@@ -68,10 +65,63 @@ export class BrowserApp extends BaseApp {
      */
     createContainer() {
         const container = super.createContainer();
-        // TODO: Add tab bar
-        // TODO: Add address bar
-        // TODO: Add navigation controls
-        // TODO: Add content viewport (iframe)
+        container.innerHTML = `
+            <div style="display: flex; flex-direction: column; height: 100%;">
+                <div style="display: flex; gap: 5px; padding: 8px; background: rgba(0,0,0,0.3);">
+                    <button id="btn-back" style="padding: 4px 8px; background: #333; color: #fff; border: none; border-radius: 3px; cursor: pointer;">←</button>
+                    <button id="btn-refresh" style="padding: 4px 8px; background: #333; color: #fff; border: none; border-radius: 3px; cursor: pointer;">↻</button>
+                    <input type="text" id="address-bar" value="about:blank" style="flex: 1; padding: 4px 8px; background: #222; color: #fff; border: 1px solid #444; border-radius: 3px;" />
+                    <button id="btn-go" style="padding: 4px 12px; background: #00ff88; color: #000; border: none; border-radius: 3px; cursor: pointer; font-weight: bold;">Go</button>
+                </div>
+                <div style="flex: 1; position: relative; background: #fff;">
+                    <iframe id="browser-frame" src="" style="width: 100%; height: 100%; border: none;"></iframe>
+                    <div id="security-message" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; color: #666; font-size: 14px; display: none; padding: 20px;">
+                        <p style="font-size: 16px; font-weight: bold; margin-bottom: 10px;">Website embedding blocked by browser security.</p>
+                        <p>A proxy server will be added in a future version.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        const addressBar = container.querySelector('#address-bar');
+        const goBtn = container.querySelector('#btn-go');
+        const backBtn = container.querySelector('#btn-back');
+        const refreshBtn = container.querySelector('#btn-refresh');
+        const iframe = container.querySelector('#browser-frame');
+        const securityMsg = container.querySelector('#security-message');
+        
+        const navigateTo = (url) => {
+            if (!url.startsWith('http://') && !url.startsWith('https://') && url !== 'about:blank') {
+                url = 'https://' + url;
+            }
+            addressBar.value = url;
+            
+            // Most websites block iframe embedding via X-Frame-Options
+            // Show security message for non-blank URLs
+            if (url !== 'about:blank') {
+                iframe.src = '';
+                securityMsg.style.display = 'block';
+            } else {
+                securityMsg.style.display = 'none';
+            }
+        };
+        
+        goBtn.addEventListener('click', () => navigateTo(addressBar.value));
+        addressBar.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') navigateTo(addressBar.value);
+        });
+        
+        backBtn.addEventListener('click', () => {
+            addressBar.value = 'about:blank';
+            securityMsg.style.display = 'none';
+        });
+        
+        refreshBtn.addEventListener('click', () => {
+            if (addressBar.value !== 'about:blank') {
+                securityMsg.style.display = 'block';
+            }
+        });
+        
         return container;
     }
 

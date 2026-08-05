@@ -12,9 +12,9 @@ import { EventBus } from './event-bus.js';
 import { StateManager } from './state.js';
 import { XRManager } from './xr-manager.js';
 import { HandTracker } from '../inputs/hands.js';
-import { GestureRecognizer } from '../inputs/gestures.js';
-import { RaycastManager } from './raycast-manager.js';
-import { InteractionManager } from './interaction-manager.js';
+import GestureRecognizer from '../inputs/gestures.js';
+import RaycastManager from './raycast-manager.js';
+import InteractionManager from './interaction-manager.js';
 import { WindowManager } from './window-manager.js';
 // TODO: CSS3DManager will be initialized when needed by apps
 
@@ -336,14 +336,14 @@ export class Engine {
         // Initialize hand tracker with EventBus
         this.#handTracker = new HandTracker(this.#eventBus);
 
-        // Initialize gesture recognizer with EventBus
-        this.#gestureRecognizer = new GestureRecognizer(this.#eventBus);
+        // Initialize gesture recognizer (no dependencies)
+        this.#gestureRecognizer = new GestureRecognizer();
 
         // Initialize raycast manager with scene and camera
-        this.#raycastManager = new RaycastManager(this.#eventBus, this.#scene, this.#camera);
+        this.#raycastManager = new RaycastManager(this.#scene, this.#camera);
 
-        // Initialize interaction manager with dependencies
-        this.#interactionManager = new InteractionManager(this.#eventBus, this.#raycastManager, this.#gestureRecognizer);
+        // Initialize interaction manager (no dependencies)
+        this.#interactionManager = new InteractionManager();
     }
 
     /**
