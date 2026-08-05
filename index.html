@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionForge - XR Workspace Platform</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Main XR Container -->
+    <div id="xr-container">
+        <!-- Three.js Canvas will be injected here by engine.js -->
+    </div>
+
+    <!-- UI Overlay Layer (for non-3D UI elements) -->
+    <div id="ui-overlay">
+        <!-- Dynamic UI components will be injected here -->
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loader">
+            <div class="loader-spinner"></div>
+            <p class="loader-text">Initializing VisionForge...</p>
+        </div>
+    </div>
+
+    <!-- Application Entry Point -->
+    <script type="module">
+        import { Engine } from './core/engine.js';
+
+        // Initialize the engine when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            const engine = new Engine();
+            engine.initialize();
+        });
+    </script>
+</body>
+</html>
