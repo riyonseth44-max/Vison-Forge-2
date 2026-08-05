@@ -15,6 +15,7 @@ import HandTracker from '../inputs/hands.js';
 import GestureRecognizer from '../inputs/gestures.js';
 import RaycastManager from './raycast-manager.js';
 import InteractionManager from './interaction-manager.js';
+import { WindowManager } from './window-manager.js';
 // TODO: CSS3DManager will be initialized when needed by apps
 
 /**
@@ -77,6 +78,12 @@ export class Engine {
 
     /**
      * @private
+     * @type {WindowManager|null}
+     */
+    #windowManager;
+
+    /**
+     * @private
      * @type {THREE.Mesh|null}
      */
     #cube;
@@ -108,6 +115,7 @@ export class Engine {
         this.#gestureRecognizer = null;
         this.#raycastManager = null;
         this.#interactionManager = null;
+        this.#windowManager = null;
         this.#cube = null;
     }
 
@@ -148,6 +156,9 @@ export class Engine {
 
         // Initialize input systems (hand tracking, gestures)
         this.#setupInputSystems();
+
+        // Initialize window manager
+        this.#setupWindowManager();
 
         // Handle window resize
         this.#setupResizeHandler();
@@ -333,6 +344,20 @@ export class Engine {
 
         // Initialize interaction manager
         this.#interactionManager = new InteractionManager();
+    }
+
+    /**
+     * Initialize window manager and create a test window.
+     * 
+     * @private
+     * @returns {void}
+     */
+    #setupWindowManager() {
+        this.#windowManager = new WindowManager(this.#scene, this.#eventBus);
+        
+        // Create a test window for demonstration
+        const testWindow = this.#windowManager.createWindow('Test Window', new THREE.Vector3(0, 1.5, -2));
+        console.log('[Engine] Window Manager initialized with test window.');
     }
 
     /**
@@ -536,6 +561,12 @@ export class Engine {
         if (this.#interactionManager) {
             this.#interactionManager.dispose();
             this.#interactionManager = null;
+        }
+
+        // Dispose window manager
+        if (this.#windowManager) {
+            this.#windowManager.dispose();
+            this.#windowManager = null;
         }
 
         // Remove renderer from DOM
