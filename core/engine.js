@@ -7,8 +7,8 @@
 
 import * as THREE from 'three';
 import { EventBus } from './event-bus.js';
-import { StateManager, StateKeys } from './state.js';
-import { CSS3DManager } from './css3d.js';
+import { StateManager } from './state.js';
+// TODO: CSS3DManager will be initialized when needed by apps
 
 /**
  * Engine class - Main coordinator for the VisionForge platform.
@@ -46,7 +46,7 @@ export class Engine {
 
     /**
      * @private
-     * @type {CSS3DManager}
+     * @type {any|null}
      */
     #css3dManager;
 
@@ -70,6 +70,7 @@ export class Engine {
         this.#stateManager = new StateManager(this.#eventBus);
         this.#isRunning = false;
         this.#animationFrameId = null;
+        this.#css3dManager = null; // TODO: Initialize when CSS3D is needed
     }
 
     /**
