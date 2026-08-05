@@ -11,6 +11,10 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { EventBus } from './event-bus.js';
 import { StateManager } from './state.js';
 import { XRManager } from './xr-manager.js';
+import HandTracker from '../inputs/hands.js';
+import GestureRecognizer from '../inputs/gestures.js';
+import RaycastManager from './raycast-manager.js';
+import InteractionManager from './interaction-manager.js';
 // TODO: CSS3DManager will be initialized when needed by apps
 
 /**
@@ -67,6 +71,12 @@ export class Engine {
 
     /**
      * @private
+     * @type {InteractionManager|null}
+     */
+    #interactionManager;
+
+    /**
+     * @private
      * @type {THREE.Mesh|null}
      */
     #cube;
@@ -94,6 +104,10 @@ export class Engine {
         this.#css3dManager = null; // TODO: Initialize when CSS3D is needed
         this.#controls = null;
         this.#xrManager = null;
+        this.#handTracker = null;
+        this.#gestureRecognizer = null;
+        this.#raycastManager = null;
+        this.#interactionManager = null;
         this.#cube = null;
     }
 
@@ -131,6 +145,9 @@ export class Engine {
 
         // Setup WebXR
         this.#setupWebXR();
+
+        // Initialize input systems (hand tracking, gestures)
+        this.#setupInputSystems();
 
         // Handle window resize
         this.#setupResizeHandler();
@@ -296,6 +313,26 @@ export class Engine {
         );
 
         this.#xrManager.init();
+    }
+
+    /**
+     * Initialize input systems: hand tracking, gestures, raycasting, interaction.
+     * 
+     * @private
+     * @returns {void}
+     */
+    #setupInputSystems() {
+        // Initialize hand tracker
+        this.#handTracker = new HandTracker(this.#scene);
+
+        // Initialize gesture recognizer
+        this.#gestureRecognizer = new GestureRecognizer();
+
+        // Initialize raycast manager
+        this.#raycastManager = new RaycastManager(this.#scene, this.#camera);
+
+        // Initialize interaction manager
+        this.#interactionManager = new InteractionManager();
     }
 
     /**
@@ -478,6 +515,27 @@ export class Engine {
         if (this.#xrManager) {
             this.#xrManager.dispose();
             this.#xrManager = null;
+        }
+
+        // Dispose input systems
+        if (this.#handTracker) {
+            this.#handTracker.dispose();
+            this.#handTracker = null;
+        }
+
+        if (this.#gestureRecognizer) {
+            this.#gestureRecognizer.dispose();
+            this.#gestureRecognizer = null;
+        }
+
+        if (this.#raycastManager) {
+            this.#raycastManager.dispose();
+            this.#raycastManager = null;
+        }
+
+        if (this.#interactionManager) {
+            this.#interactionManager.dispose();
+            this.#interactionManager = null;
         }
 
         // Remove renderer from DOM
