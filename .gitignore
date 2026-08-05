@@ -1,1 +1,17 @@
-Nothing needs to be added to .gitignore since the changes only include JavaScript source files (.js) which are legitimate source code files and not build artifacts, dependencies, or temporary files.
+```
+# Compressed files
+*.zip
+
+# Logs and temp files
+*.log
+*.tmp
+
+# Editors
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local
+*.env.*
+```
