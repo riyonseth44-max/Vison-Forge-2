@@ -11,7 +11,7 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { EventBus } from './event-bus.js';
 import { StateManager } from './state.js';
 import { XRManager } from './xr-manager.js';
-import HandTracker from '../inputs/hands.js';
+import { HandTracker } from '../inputs/hands.js';
 import GestureRecognizer from '../inputs/gestures.js';
 import RaycastManager from './raycast-manager.js';
 import InteractionManager from './interaction-manager.js';
@@ -333,16 +333,16 @@ export class Engine {
      * @returns {void}
      */
     #setupInputSystems() {
-        // Initialize hand tracker
-        this.#handTracker = new HandTracker(this.#scene);
+        // Initialize hand tracker with EventBus
+        this.#handTracker = new HandTracker(this.#eventBus);
 
-        // Initialize gesture recognizer
+        // Initialize gesture recognizer (no dependencies)
         this.#gestureRecognizer = new GestureRecognizer();
 
-        // Initialize raycast manager
+        // Initialize raycast manager with scene and camera
         this.#raycastManager = new RaycastManager(this.#scene, this.#camera);
 
-        // Initialize interaction manager
+        // Initialize interaction manager (no dependencies)
         this.#interactionManager = new InteractionManager();
     }
 

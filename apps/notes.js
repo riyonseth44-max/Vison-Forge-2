@@ -42,11 +42,9 @@ export class NotesApp extends BaseApp {
      */
     async initialize() {
         await super.initialize();
-        // TODO: Load saved notes from storage
-        // TODO: Setup note templates
-        // TODO: Initialize note editor
+        this.#loadNotes();
         this.state = AppState.ACTIVE;
-        console.log('[NotesApp] Initialized (stub)');
+        console.log('[NotesApp] Initialized');
     }
 
     /**
@@ -57,10 +55,68 @@ export class NotesApp extends BaseApp {
      */
     createContainer() {
         const container = super.createContainer();
-        // TODO: Add notes list panel
-        // TODO: Add note editor panel
-        // TODO: Add toolbar with actions
+        container.innerHTML = `
+            <div style="display: flex; flex-direction: column; height: 100%;">
+                <textarea id="notes-textarea" style="flex: 1; width: 100%; background: transparent; border: none; color: #fff; padding: 10px; font-family: monospace; font-size: 14px; resize: none;" placeholder="Type your notes here..."></textarea>
+            </div>
+        `;
+        
+        const textarea = container.querySelector('#notes-textarea');
+        if (textarea) {
+            textarea.value = this.#getStoredNotes();
+            textarea.addEventListener('input', () => this.#saveNotes(textarea.value));
+        }
+        
         return container;
+    }
+
+    /**
+     * Load notes from localStorage.
+     * @private
+     */
+    #loadNotes() {
+        const saved = localStorage.getItem('visionforge_notes');
+        if (saved) {
+            try {
+                this.#notes = JSON.parse(saved);
+            } catch (e) {
+                console.error('[NotesApp] Failed to parse saved notes');
+            }
+        }
+    }
+
+    /**
+     * Get stored notes text.
+     * @private
+     * @returns {string}
+     */
+    #getStoredNotes() {
+        const saved = localStorage.getItem('visionforge_notes');
+        if (saved) {
+            try {
+                const notes = JSON.parse(saved);
+                return notes[0]?.content || '';
+            } catch (e) {
+                return '';
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Save notes to localStorage.
+     * @private
+     * @param {string} content
+     */
+    #saveNotes(content) {
+        const note = {
+            id: 'note_' + Date.now(),
+            title: 'Note',
+            content: content,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+        };
+        localStorage.setItem('visionforge_notes', JSON.stringify([note]));
     }
 
     /**
