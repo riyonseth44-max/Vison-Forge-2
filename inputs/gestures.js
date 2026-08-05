@@ -2,7 +2,7 @@
  * GestureRecognizer - Detects hand gestures from tracked joints.
  * @module inputs/gestures
  */
-import EventBus from '../core/event-bus.js';
+import { EventBus } from '../core/event-bus.js';
 
 /**
  * Recognizes pinch and grab gestures from hand tracking data.
@@ -11,8 +11,9 @@ import EventBus from '../core/event-bus.js';
 export default class GestureRecognizer {
     /**
      * Create a GestureRecognizer instance.
+     * @param {EventBus} eventBus - The global event bus.
      */
-    constructor() {
+    constructor(eventBus) {
         /** @private @type {number} */
         this.pinchThreshold = 0.05;
 
@@ -45,6 +46,9 @@ export default class GestureRecognizer {
             smoothedGrab: []
         };
 
+        /** @private @type {EventBus} */
+        this.eventBus = eventBus;
+
         this.bindEvents();
     }
 
@@ -53,11 +57,11 @@ export default class GestureRecognizer {
      * @private
      */
     bindEvents() {
-        EventBus.on('INPUT_HAND_LEFT_UPDATED', (data) => {
+        this.eventBus.on('INPUT_HAND_LEFT_UPDATED', (data) => {
             this.processHandData(data.joints, 'left');
         });
 
-        EventBus.on('INPUT_HAND_RIGHT_UPDATED', (data) => {
+        this.eventBus.on('INPUT_HAND_RIGHT_UPDATED', (data) => {
             this.processHandData(data.joints, 'right');
         });
     }
@@ -112,7 +116,7 @@ export default class GestureRecognizer {
         this.emitGestureEvents(hand, state, wasPinching, wasGrabbing);
 
         // Publish gesture update
-        EventBus.emit('GESTURE_UPDATE', {
+        this.eventBus.emit('GESTURE_UPDATE', {
             [hand]: {
                 pinch: state.isPinching,
                 grab: state.isGrabbing,
@@ -135,20 +139,20 @@ export default class GestureRecognizer {
 
         // Pinch events
         if (!wasPinching && state.isPinching) {
-            EventBus.emit(`INPUT_${prefix}_PINCH_START`);
+            this.eventBus.emit(`INPUT_${prefix}_PINCH_START`);
         } else if (wasPinching && state.isPinching) {
-            EventBus.emit(`INPUT_${prefix}_PINCH_HOLD`);
+            this.eventBus.emit(`INPUT_${prefix}_PINCH_HOLD`);
         } else if (wasPinching && !state.isPinching) {
-            EventBus.emit(`INPUT_${prefix}_PINCH_END`);
+            this.eventBus.emit(`INPUT_${prefix}_PINCH_END`);
         }
 
         // Grab events
         if (!wasGrabbing && state.isGrabbing) {
-            EventBus.emit(`INPUT_${prefix}_GRAB_START`);
+            this.eventBus.emit(`INPUT_${prefix}_GRAB_START`);
         } else if (wasGrabbing && state.isGrabbing) {
-            EventBus.emit(`INPUT_${prefix}_GRAB_HOLD`);
+            this.eventBus.emit(`INPUT_${prefix}_GRAB_HOLD`);
         } else if (wasGrabbing && !state.isGrabbing) {
-            EventBus.emit(`INPUT_${prefix}_GRAB_END`);
+            this.eventBus.emit(`INPUT_${prefix}_GRAB_END`);
         }
     }
 
@@ -211,8 +215,8 @@ export default class GestureRecognizer {
      * Cleanup resources and listeners.
      */
     dispose() {
-        EventBus.off('INPUT_HAND_LEFT_UPDATED');
-        EventBus.off('INPUT_HAND_RIGHT_UPDATED');
+        this.eventBus.off('INPUT_HAND_LEFT_UPDATED');
+        this.eventBus.off('INPUT_HAND_RIGHT_UPDATED');
         this.leftHandState.smoothedPinch = [];
         this.leftHandState.smoothedGrab = [];
         this.rightHandState.smoothedPinch = [];
