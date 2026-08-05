@@ -2,7 +2,6 @@
  * InteractionManager - High-level interaction coordinator.
  * @module core/interaction-manager
  */
-import { EventBus } from './event-bus.js';
 
 /**
  * Manages high-level interaction events from gestures and raycasting.

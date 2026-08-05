@@ -3,8 +3,6 @@
  * @module core/raycast-manager
  */
 import * as THREE from 'three';
-import { EventBus } from './event-bus.js';
-import { StateManager } from './state.js';
 
 /**
  * Manages raycasting operations for interaction detection.

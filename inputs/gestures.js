@@ -2,7 +2,6 @@
  * GestureRecognizer - Detects hand gestures from tracked joints.
  * @module inputs/gestures
  */
-import { EventBus } from '../core/event-bus.js';
 
 /**
  * Recognizes pinch and grab gestures from hand tracking data.
