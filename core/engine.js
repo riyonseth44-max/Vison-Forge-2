@@ -7,8 +7,10 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { EventBus } from './event-bus.js';
 import { StateManager } from './state.js';
+import { XRManager } from './xr-manager.js';
 // TODO: CSS3DManager will be initialized when needed by apps
 
 /**
@@ -59,6 +61,12 @@ export class Engine {
 
     /**
      * @private
+     * @type {XRManager|null}
+     */
+    #xrManager;
+
+    /**
+     * @private
      * @type {THREE.Mesh|null}
      */
     #cube;
@@ -85,6 +93,7 @@ export class Engine {
         this.#animationFrameId = null;
         this.#css3dManager = null; // TODO: Initialize when CSS3D is needed
         this.#controls = null;
+        this.#xrManager = null;
         this.#cube = null;
     }
 
@@ -119,6 +128,9 @@ export class Engine {
 
         // Setup OrbitControls for desktop navigation
         this.#setupOrbitControls();
+
+        // Setup WebXR
+        this.#setupWebXR();
 
         // Handle window resize
         this.#setupResizeHandler();
@@ -264,6 +276,57 @@ export class Engine {
     }
 
     /**
+     * Setup WebXR with VR button and session management.
+     * Handles switching between OrbitControls and XR mode.
+     * 
+     * @private
+     * @returns {void}
+     */
+    #setupWebXR() {
+        // Add VR button to the document body
+        document.body.appendChild(VRButton.createButton(this.#renderer));
+
+        // Initialize XR Manager
+        this.#xrManager = new XRManager(
+            this.#renderer,
+            this.#scene,
+            this.#camera,
+            this._onVRSessionStart.bind(this),
+            this._onVRSessionEnd.bind(this)
+        );
+
+        this.#xrManager.init();
+    }
+
+    /**
+     * Callback when VR session starts.
+     * Disables OrbitControls during VR session.
+     * 
+     * @private
+     * @returns {void}
+     */
+    _onVRSessionStart() {
+        if (this.#controls) {
+            this.#controls.enabled = false;
+        }
+        console.log('[Engine] VR Session Started - OrbitControls disabled.');
+    }
+
+    /**
+     * Callback when VR session ends.
+     * Re-enables OrbitControls after exiting VR.
+     * 
+     * @private
+     * @returns {void}
+     */
+    _onVRSessionEnd() {
+        if (this.#controls) {
+            this.#controls.enabled = true;
+        }
+        console.log('[Engine] VR Session Ended - OrbitControls enabled.');
+    }
+
+    /**
      * Handle window resize event.
      * 
      * @private
@@ -325,11 +388,12 @@ export class Engine {
             this.#cube.rotation.y += 0.01;
         }
 
-        // Update orbit controls
-        if (this.#controls) {
+        // Update orbit controls (only when not in VR)
+        if (this.#controls && this.#controls.enabled) {
             this.#controls.update();
         }
 
+        // Use WebXR renderer which handles both desktop and VR
         this.#renderer.render(this.#scene, this.#camera);
     }
 
@@ -410,6 +474,12 @@ export class Engine {
             this.#controls = null;
         }
 
+        // Dispose XR Manager
+        if (this.#xrManager) {
+            this.#xrManager.dispose();
+            this.#xrManager = null;
+        }
+
         // Remove renderer from DOM
         const container = document.getElementById('xr-container');
         if (container && this.#renderer.domElement) {
@@ -441,3 +511,4 @@ export class Engine {
 // TODO: Add WebXR session management
 // TODO: Add performance monitoring
 // TODO: Add error boundary handling
+// TODO: Add AR session support alongside VR
