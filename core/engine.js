@@ -11,10 +11,10 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { EventBus } from './event-bus.js';
 import { StateManager } from './state.js';
 import { XRManager } from './xr-manager.js';
-import HandTracker from '../inputs/hands.js';
-import GestureRecognizer from '../inputs/gestures.js';
-import RaycastManager from './raycast-manager.js';
-import InteractionManager from './interaction-manager.js';
+import { HandTracker } from '../inputs/hands.js';
+import { GestureRecognizer } from '../inputs/gestures.js';
+import { RaycastManager } from './raycast-manager.js';
+import { InteractionManager } from './interaction-manager.js';
 import { WindowManager } from './window-manager.js';
 // TODO: CSS3DManager will be initialized when needed by apps
 
@@ -333,17 +333,17 @@ export class Engine {
      * @returns {void}
      */
     #setupInputSystems() {
-        // Initialize hand tracker
-        this.#handTracker = new HandTracker(this.#scene);
+        // Initialize hand tracker with EventBus
+        this.#handTracker = new HandTracker(this.#eventBus);
 
-        // Initialize gesture recognizer
-        this.#gestureRecognizer = new GestureRecognizer();
+        // Initialize gesture recognizer with EventBus
+        this.#gestureRecognizer = new GestureRecognizer(this.#eventBus);
 
-        // Initialize raycast manager
-        this.#raycastManager = new RaycastManager(this.#scene, this.#camera);
+        // Initialize raycast manager with scene and camera
+        this.#raycastManager = new RaycastManager(this.#eventBus, this.#scene, this.#camera);
 
-        // Initialize interaction manager
-        this.#interactionManager = new InteractionManager();
+        // Initialize interaction manager with dependencies
+        this.#interactionManager = new InteractionManager(this.#eventBus, this.#raycastManager, this.#gestureRecognizer);
     }
 
     /**
